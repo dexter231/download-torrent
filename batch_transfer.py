@@ -8,7 +8,7 @@ import sys
 import urllib.parse
 import uuid
 import zipfile
-from huggingface_hub import HfApi, upload_file
+from huggingface_hub import HfApi, hf_hub_url, upload_file
 
 COMPLETED_LINKS_FILE = ".run_completed_links.tmp"
 HISTORY_ROWS_FILE = ".run_history_rows.tmp"
@@ -22,6 +22,13 @@ def generate_garbage_ext(length: int = 5) -> str:
 def extract_display_name(magnet_link: str) -> str:
     qs = urllib.parse.parse_qs(urllib.parse.urlparse(magnet_link).query)
     return qs.get("dn", ["Unknown Torrent"])[0].replace("|", "-")
+
+
+def detect_downloaded_name(work_dir: str, fallback: str) -> str:
+    entries = [e for e in os.listdir(work_dir) if not e.endswith(".aria2")]
+    if len(entries) == 1:
+        return entries[0].replace("|", "-")
+    return fallback
 
 
 def load_links() -> tuple[list[str], bool]:
@@ -115,11 +122,16 @@ def apply_state() -> None:
         os.remove(HISTORY_ROWS_FILE)
 
         if new_rows:
-            needs_header = not os.path.exists("history.md") or os.path.getsize("history.md") == 0
+            needs_header = (
+                not os.path.exists("history.md")
+                or os.path.getsize("history.md") == 0
+            )
             with open("history.md", "a", encoding="utf-8") as f:
                 if needs_header:
                     f.write("# Transfer History\n\n")
-                    f.write("> Rename any downloaded file's extension back to `.zip` to extract.\n\n")
+                    f.write(
+                        "> Rename any downloaded file's extension back to `.zip` to extract.\n\n"
+                    )
                     f.write("| Date (UTC) | Torrent | Uploaded As | Size | Link |\n")
                     f.write("|---|---|---|---|---|\n")
                 f.writelines(new_rows)
@@ -191,6 +203,7 @@ def main() -> None:
 
         try:
             download_magnet(link, work_dir)
+            name = detect_downloaded_name(work_dir, fallback=name)
             archive_path, size_gb = zip_and_reclaim(work_dir)
             shutil.rmtree(work_dir, ignore_errors=True)
 
@@ -199,13 +212,21 @@ def main() -> None:
             path_in_repo = f"{base_name}.{ext}"
 
             print(f"Uploading as '{path_in_repo}'...")
-            file_url = upload_file(
+            upload_file(
                 path_or_fileobj=archive_path,
                 path_in_repo=path_in_repo,
                 repo_id=repo_id,
                 repo_type=repo_type,
                 token=token,
                 commit_message=f"Upload {path_in_repo}",
+            )
+            file_url = (
+                hf_hub_url(
+                    repo_id=repo_id,
+                    filename=path_in_repo,
+                    repo_type=repo_type,
+                )
+                + "?download=true"
             )
             print(f"Done: {path_in_repo} -> {file_url}")
 
