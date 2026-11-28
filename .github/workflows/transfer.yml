@@ -1,0 +1,70 @@
+name: Batch Magnet to Hugging Face
+
+on:
+  workflow_dispatch:
+    inputs:
+      hf_repo_id:
+        description: "Hugging Face repo (e.g., username/my-dataset)"
+        required: true
+        default: "uuuuuuuuuuuuurrrrr/fgf"
+        type: string
+      magnet_link:
+        description: "Optional single magnet link (leave blank to process links.txt)"
+        required: false
+        default: ""
+        type: string
+      private_repo:
+        description: "Make Hugging Face repo private"
+        required: false
+        default: true
+        type: boolean
+      custom_ext:
+        description: "Optional custom extension (leave blank for random)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Free disk space
+        uses: endersonmenezes/free-disk-space@v4
+        with:
+          remove_android: true
+          remove_dotnet: true
+          remove_haskell: true
+          remove_swap: true
+          rm_cmd: "rmz"
+
+      - name: Check available disk space
+        run: df -h /
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install aria2 and Hugging Face transfer client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq aria2
+          pip install --quiet "huggingface_hub[hf_xet]"
+
+      - name: Run batch transfer
+        env:
+          PYTHONUNBUFFERED: "1"
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_REPO_ID: ${{ inputs.hf_repo_id }}
+          MAGNET_LINK: ${{ inputs.magnet_link }}
+          PRIVATE_REPO: ${{ inputs.private_repo }}
+          CUSTOM_EXT: ${{ inputs.custom_ext }}
+        run: python batch_transfer.py
