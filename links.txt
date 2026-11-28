@@ -1,1 +1,2 @@
-
+magnet:?xt=urn:btih:8615D9DAF6547998D9383781C93A38A916A6020E&dn=Scrubs%20Season%201%202%203%204%205%206%207%208%209%20-%20threesixtyp&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce
+magnet:?xt=urn:btih:E22479F6D637D64DA689C864412368935A08066F&dn=Anger%20Management%20Complete%20Series%20(Seasons%201-2)&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce
